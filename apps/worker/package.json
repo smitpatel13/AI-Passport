@@ -1,0 +1,17 @@
+{
+  "name": "@ai-passport/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --import tsx src/index.ts",
+    "build": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node -e \"console.log('No tests yet for @ai-passport/worker')\""
+  },
+  "dependencies": {
+    "@ai-passport/config": "workspace:*",
+    "@ai-passport/core": "workspace:*"
+  }
+}
