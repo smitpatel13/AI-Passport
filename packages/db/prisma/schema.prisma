@@ -1,0 +1,335 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrganizationRole {
+  OWNER
+  ADMIN
+  MEMBER
+  VIEWER
+}
+
+enum ConnectorProvider {
+  MOCK
+  GOOGLE_WORKSPACE
+  SLACK
+  GITHUB
+  OKTA
+}
+
+enum ConnectorAccountStatus {
+  CONNECTED
+  REAUTH_REQUIRED
+  DISABLED
+  ERROR
+}
+
+enum ScanStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum RiskSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum RiskFindingStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+  FALSE_POSITIVE
+}
+
+enum AgentPassportStatus {
+  NEEDS_REVIEW
+  APPROVED
+  BLOCKED
+  DEPRECATED
+}
+
+enum ReportStatus {
+  QUEUED
+  GENERATED
+  FAILED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  memberships       OrganizationMember[]
+  approvedPassports AgentPassport[]      @relation("PassportApprover")
+  auditEvents       AuditEvent[]
+}
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  metadata  Json     @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members           OrganizationMember[]
+  connectorAccounts ConnectorAccount[]
+  scans             Scan[]
+  externalApps      ExternalApp[]
+  appPermissions    AppPermission[]
+  appUserGrants     AppUserGrant[]
+  riskFindings      RiskFinding[]
+  agentPassports    AgentPassport[]
+  reports           Report[]
+  auditEvents       AuditEvent[]
+}
+
+model OrganizationMember {
+  id             String           @id @default(cuid())
+  organizationId String
+  userId         String
+  role           OrganizationRole @default(MEMBER)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([organizationId])
+  @@index([userId])
+}
+
+model ConnectorAccount {
+  id                     String                 @id @default(cuid())
+  organizationId         String
+  provider               ConnectorProvider
+  externalAccountId      String
+  displayName            String
+  status                 ConnectorAccountStatus @default(CONNECTED)
+  encryptedAccessToken   String?
+  encryptedRefreshToken  String?
+  encryptedTokenMetadata Json                   @default("{}")
+  tokenKeyId             String?
+  tokenIv                String?
+  tokenAuthTag           String?
+  tokenExpiresAt         DateTime?
+  rawMetadata            Json                   @default("{}")
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime               @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  scans        Scan[]
+  externalApps ExternalApp[]
+
+  @@unique([organizationId, provider, externalAccountId])
+  @@index([organizationId])
+  @@index([status])
+}
+
+model Scan {
+  id                 String     @id @default(cuid())
+  organizationId     String
+  connectorAccountId String
+  status             ScanStatus @default(QUEUED)
+  startedAt          DateTime?
+  completedAt        DateTime?
+  errorMessage       String?
+  rawMetadata        Json       @default("{}")
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  organization     Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  connectorAccount ConnectorAccount @relation(fields: [connectorAccountId], references: [id], onDelete: Cascade)
+  appPermissions   AppPermission[]
+  appUserGrants    AppUserGrant[]
+  riskFindings     RiskFinding[]
+  reports          Report[]
+
+  @@index([organizationId])
+  @@index([connectorAccountId])
+  @@index([status])
+}
+
+model ExternalApp {
+  id                 String   @id @default(cuid())
+  organizationId     String
+  connectorAccountId String
+  externalId         String
+  name               String
+  vendor             String?
+  category           String?
+  homepageUrl        String?
+  riskScore          Int      @default(0)
+  rawMetadata        Json     @default("{}")
+  firstSeenAt        DateTime @default(now())
+  lastSeenAt         DateTime @default(now())
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  organization     Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  connectorAccount ConnectorAccount @relation(fields: [connectorAccountId], references: [id], onDelete: Cascade)
+  permissions      AppPermission[]
+  userGrants       AppUserGrant[]
+  riskFindings     RiskFinding[]
+  passport         AgentPassport?
+
+  @@unique([organizationId, connectorAccountId, externalId])
+  @@index([organizationId])
+  @@index([connectorAccountId])
+}
+
+model AppPermission {
+  id             String   @id @default(cuid())
+  organizationId String
+  scanId         String?
+  externalAppId  String
+  key            String
+  displayName    String
+  description    String?
+  category       String?
+  sensitivity    String?
+  rawMetadata    Json     @default("{}")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  scan         Scan?          @relation(fields: [scanId], references: [id], onDelete: SetNull)
+  externalApp  ExternalApp    @relation(fields: [externalAppId], references: [id], onDelete: Cascade)
+  userGrants   AppUserGrant[]
+  riskFindings RiskFinding[]
+
+  @@unique([externalAppId, key])
+  @@index([organizationId])
+  @@index([scanId])
+  @@index([externalAppId])
+}
+
+model AppUserGrant {
+  id              String   @id @default(cuid())
+  organizationId  String
+  scanId          String?
+  externalAppId   String
+  appPermissionId String?
+  externalUserId  String
+  userEmail       String?
+  userDisplayName String?
+  grantType       String
+  rawMetadata     Json     @default("{}")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  scan          Scan?          @relation(fields: [scanId], references: [id], onDelete: SetNull)
+  externalApp   ExternalApp    @relation(fields: [externalAppId], references: [id], onDelete: Cascade)
+  appPermission AppPermission? @relation(fields: [appPermissionId], references: [id], onDelete: SetNull)
+  riskFindings  RiskFinding[]
+
+  @@unique([externalAppId, externalUserId, grantType, appPermissionId])
+  @@index([organizationId])
+  @@index([scanId])
+  @@index([externalAppId])
+}
+
+model RiskFinding {
+  id              String            @id @default(cuid())
+  organizationId  String
+  scanId          String
+  externalAppId   String?
+  appPermissionId String?
+  appUserGrantId  String?
+  severity        RiskSeverity
+  status          RiskFindingStatus @default(OPEN)
+  title           String
+  description     String
+  evidence        Json              @default("{}")
+  remediation     Json              @default("{}")
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  scan          Scan           @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  externalApp   ExternalApp?   @relation(fields: [externalAppId], references: [id], onDelete: SetNull)
+  appPermission AppPermission? @relation(fields: [appPermissionId], references: [id], onDelete: SetNull)
+  appUserGrant  AppUserGrant?  @relation(fields: [appUserGrantId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([scanId])
+  @@index([externalAppId])
+  @@index([severity])
+  @@index([status])
+}
+
+model AgentPassport {
+  id               String              @id @default(cuid())
+  organizationId   String
+  externalAppId    String              @unique
+  status           AgentPassportStatus @default(NEEDS_REVIEW)
+  owner            String?
+  businessPurpose  String?
+  dataAccessLevel  String?
+  reviewNotes      String?
+  approvedByUserId String?
+  approvedAt       DateTime?
+  rawMetadata      Json                @default("{}")
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  externalApp    ExternalApp  @relation(fields: [externalAppId], references: [id], onDelete: Cascade)
+  approvedByUser User?        @relation("PassportApprover", fields: [approvedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([externalAppId])
+  @@index([status])
+}
+
+model Report {
+  id             String       @id @default(cuid())
+  organizationId String
+  scanId         String
+  title          String
+  status         ReportStatus @default(QUEUED)
+  summary        Json         @default("{}")
+  storageUrl     String?
+  generatedAt    DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  scan         Scan         @relation(fields: [scanId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([scanId])
+  @@index([status])
+}
+
+model AuditEvent {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String?
+  action         String
+  entityType     String
+  entityId       String?
+  ipAddress      String?
+  userAgent      String?
+  metadata       Json     @default("{}")
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([userId])
+  @@index([entityType, entityId])
+}
