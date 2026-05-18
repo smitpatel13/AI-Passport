@@ -1,5 +1,6 @@
 import {
   AgentPassportStatus,
+  OrganizationRole,
   Prisma,
   type PrismaClient,
   RiskFindingStatus,
@@ -15,6 +16,10 @@ export interface RiskFindingFilters {
   scanId?: string;
   severity?: RiskSeverity;
   status?: RiskFindingStatus;
+}
+
+export interface TenantScope {
+  organizationId: string;
 }
 
 export type SeverityCounts = Record<RiskSeverity, number>;
@@ -39,6 +44,12 @@ export type OrganizationInventory = Prisma.ExternalAppGetPayload<{
   };
 }>;
 
+export type OrganizationMembership = Prisma.OrganizationMemberGetPayload<{
+  include: {
+    organization: true;
+  };
+}>;
+
 const severityOrder: RiskSeverity[] = [
   RiskSeverity.LOW,
   RiskSeverity.MEDIUM,
@@ -54,6 +65,69 @@ export function buildRiskFindingWhere(filters: RiskFindingFilters): Prisma.RiskF
     ...(filters.severity ? { severity: filters.severity } : {}),
     ...(filters.status ? { status: filters.status } : {}),
   };
+}
+
+export function assertOrganizationId(organizationId: string): string {
+  if (organizationId.trim().length === 0) {
+    throw new Error("organizationId is required for tenant-scoped database access.");
+  }
+
+  return organizationId;
+}
+
+export function tenantScope(organizationId: string): TenantScope {
+  return {
+    organizationId: assertOrganizationId(organizationId),
+  };
+}
+
+export async function requireOrganizationMembership(
+  db: DbClient,
+  input: {
+    organizationId: string;
+    userId: string;
+  },
+): Promise<OrganizationMembership> {
+  const membership = await db.organizationMember.findFirst({
+    where: {
+      organizationId: assertOrganizationId(input.organizationId),
+      userId: input.userId,
+    },
+    include: {
+      organization: true,
+    },
+  });
+
+  if (!membership) {
+    throw new Error("User is not a member of the selected organization.");
+  }
+
+  return membership;
+}
+
+export async function createOrganizationWithOwner(
+  db: DbClient,
+  input: {
+    name: string;
+    slug: string;
+    userId: string;
+  },
+) {
+  return db.organization.create({
+    data: {
+      members: {
+        create: {
+          role: OrganizationRole.OWNER,
+          userId: input.userId,
+        },
+      },
+      name: input.name,
+      slug: input.slug,
+    },
+    include: {
+      members: true,
+    },
+  });
 }
 
 export function summarizeSeverityCounts(
@@ -81,6 +155,41 @@ export async function getOrganizationInventory(
       userGrants: true,
     },
     orderBy: [{ riskScore: "desc" }, { name: "asc" }],
+  });
+}
+
+export async function listExternalAppsForOrganization(db: DbClient, organizationId: string) {
+  return db.externalApp.findMany({
+    where: tenantScope(organizationId),
+    orderBy: [{ riskScore: "desc" }, { name: "asc" }],
+  });
+}
+
+export async function listConnectorAccountsForOrganization(db: DbClient, organizationId: string) {
+  return db.connectorAccount.findMany({
+    where: tenantScope(organizationId),
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+export async function listPassportsForOrganization(db: DbClient, organizationId: string) {
+  return db.agentPassport.findMany({
+    where: tenantScope(organizationId),
+    orderBy: [{ status: "asc" }, { updatedAt: "desc" }],
+  });
+}
+
+export async function listReportsForOrganization(db: DbClient, organizationId: string) {
+  return db.report.findMany({
+    where: tenantScope(organizationId),
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+export async function listFindingsForOrganization(db: DbClient, organizationId: string) {
+  return db.riskFinding.findMany({
+    where: tenantScope(organizationId),
+    orderBy: [{ severity: "desc" }, { createdAt: "desc" }],
   });
 }
 

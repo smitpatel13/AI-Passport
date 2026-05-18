@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { RiskFindingStatus, RiskSeverity } from "@prisma/client";
-import { buildRiskFindingWhere, summarizeSeverityCounts } from "./utilities.js";
+import {
+  assertOrganizationId,
+  buildRiskFindingWhere,
+  summarizeSeverityCounts,
+} from "./utilities.js";
 
 test("buildRiskFindingWhere keeps tenant scope and optional filters", () => {
   assert.deepEqual(
@@ -34,4 +38,8 @@ test("summarizeSeverityCounts returns every severity with zero defaults", () => 
       [RiskSeverity.CRITICAL]: 1,
     },
   );
+});
+
+test("assertOrganizationId rejects empty tenant scope", () => {
+  assert.throws(() => assertOrganizationId("  "), /organizationId is required/);
 });
