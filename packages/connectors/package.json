@@ -16,7 +16,6 @@
     "build": "tsc -p tsconfig.json",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "node -e \"console.log('No tests yet for @ai-passport/connectors')\""
+    "test": "node --import tsx --test src/**/*.test.ts"
   }
 }
-

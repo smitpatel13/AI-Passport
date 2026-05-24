@@ -1,8 +1,22 @@
-export interface ConnectorManifest {
-  displayName: string;
-  enabled: false;
-  id: string;
-}
-
-export const connectorManifests: ConnectorManifest[] = [];
-
+export { MockConnector } from "./mock.js";
+export type {
+  Connector,
+  ConnectorCapability,
+  ConnectorContext,
+  ConnectorError,
+  ConnectorFailure,
+  ConnectorInventory,
+  ConnectorInventoryResult,
+  ConnectorResult,
+  ConnectorSuccess,
+  GrantType,
+  JsonPrimitive,
+  JsonRecord,
+  JsonValue,
+  NormalizedConnectorEvent,
+  NormalizedExternalApp,
+  NormalizedPermission,
+  NormalizedUserGrant,
+  PermissionAccessType,
+  PermissionSensitivity,
+} from "./types.js";
