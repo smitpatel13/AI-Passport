@@ -8,10 +8,13 @@
     "build": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "node -e \"console.log('No tests yet for @ai-passport/worker')\""
+    "test": "node --import tsx --test src/**/*.test.ts"
   },
   "dependencies": {
     "@ai-passport/config": "workspace:*",
-    "@ai-passport/core": "workspace:*"
+    "@ai-passport/connectors": "workspace:*",
+    "@ai-passport/core": "workspace:*",
+    "@ai-passport/db": "workspace:*",
+    "bullmq": "^5.77.6"
   }
 }

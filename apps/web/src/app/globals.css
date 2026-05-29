@@ -263,6 +263,137 @@ h1 {
   padding: 28px;
 }
 
+.dashboard-section {
+  display: grid;
+  gap: 20px;
+  max-width: 1120px;
+}
+
+.section-heading {
+  align-items: center;
+  display: flex;
+  gap: 18px;
+  justify-content: space-between;
+}
+
+.section-heading h1 {
+  font-size: 1.7rem;
+  line-height: 1.2;
+}
+
+.status-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.status-grid div,
+.scan-result-panel,
+.table-surface,
+.empty-state {
+  background: #ffffff;
+  border: 1px solid #dce3e5;
+  border-radius: 8px;
+}
+
+.status-grid div {
+  padding: 16px;
+}
+
+.status-grid dt,
+.scan-details dt {
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 800;
+  margin: 0 0 6px;
+  text-transform: uppercase;
+}
+
+.status-grid dd,
+.scan-details dd {
+  color: var(--foreground);
+  font-size: 1.15rem;
+  font-weight: 800;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.scan-result-panel {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(220px, 1fr) minmax(320px, 1.2fr);
+  padding: 22px;
+}
+
+.scan-result-panel h2 {
+  font-size: 1.4rem;
+  margin: 0;
+}
+
+.scan-result-panel p {
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 12px 0 0;
+}
+
+.scan-details {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  margin: 0;
+}
+
+.scan-details div {
+  border: 1px solid #e5eaec;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.table-surface {
+  overflow-x: auto;
+}
+
+.table-surface table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.table-surface th,
+.table-surface td {
+  border-bottom: 1px solid #e5eaec;
+  padding: 14px 16px;
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.table-surface th {
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.table-surface tr:last-child td {
+  border-bottom: 0;
+}
+
+.empty-state {
+  padding: 22px;
+}
+
+.empty-state h2 {
+  font-size: 1.2rem;
+  margin: 0;
+}
+
+.empty-state p,
+.helper-text {
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 8px 0 0;
+}
+
 .placeholder-panel {
   background: #ffffff;
   border: 1px solid #dce3e5;
@@ -305,5 +436,15 @@ h1 {
   .dashboard-header,
   .dashboard-content {
     padding: 18px;
+  }
+
+  .section-heading,
+  .scan-result-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .section-heading {
+    align-items: stretch;
+    display: grid;
   }
 }

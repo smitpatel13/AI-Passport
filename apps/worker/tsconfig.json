@@ -7,7 +7,9 @@
     "noEmit": true,
     "paths": {
       "@ai-passport/config": ["../../packages/config/src/index.ts"],
-      "@ai-passport/core": ["../../packages/core/src/index.ts"]
+      "@ai-passport/connectors": ["../../packages/connectors/src/index.ts"],
+      "@ai-passport/core": ["../../packages/core/src/index.ts"],
+      "@ai-passport/db": ["../../packages/db/src/index.ts"]
     }
   },
   "include": ["src/**/*.ts"],
