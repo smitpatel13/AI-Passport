@@ -13,6 +13,18 @@ function formatDate(value: Date | null): string {
 export default async function ConnectorsPage() {
   const organizationId = await requireActiveOrganizationId();
   const connectorAccounts = await prisma.connectorAccount.findMany({
+    include: {
+      _count: {
+        select: {
+          externalApps: true,
+          scans: true,
+        },
+      },
+      scans: {
+        orderBy: { createdAt: "desc" },
+        take: 1,
+      },
+    },
     where: { organizationId },
     orderBy: [{ provider: "asc" }, { createdAt: "desc" }],
   });
@@ -66,27 +78,48 @@ export default async function ConnectorsPage() {
                 <th>Name</th>
                 <th>Provider</th>
                 <th>Status</th>
+                <th>Last scan</th>
+                <th>Apps</th>
+                <th>Scans</th>
                 <th>Created</th>
                 <th>Action</th>
               </tr>
             </thead>
             <tbody>
-              {connectorAccounts.map((connectorAccount) => (
-                <tr key={connectorAccount.id}>
-                  <td>{connectorAccount.displayName}</td>
-                  <td>{connectorAccount.provider}</td>
-                  <td>{connectorAccount.status}</td>
-                  <td>{formatDate(connectorAccount.createdAt)}</td>
-                  <td>
-                    <form action={runScanAction}>
-                      <input name="connectorAccountId" type="hidden" value={connectorAccount.id} />
-                      <button className="button-secondary compact" type="submit">
-                        Run Scan
-                      </button>
-                    </form>
-                  </td>
-                </tr>
-              ))}
+              {connectorAccounts.map((connectorAccount) => {
+                const latestConnectorScan = connectorAccount.scans.at(0) ?? null;
+
+                return (
+                  <tr key={connectorAccount.id}>
+                    <td>
+                      <strong>{connectorAccount.displayName}</strong>
+                    </td>
+                    <td>{connectorAccount.provider}</td>
+                    <td>{connectorAccount.status}</td>
+                    <td>
+                      {latestConnectorScan?.status ?? "No scan"}
+                      <span className="muted-line">
+                        {formatDate(latestConnectorScan?.completedAt ?? null)}
+                      </span>
+                    </td>
+                    <td>{connectorAccount._count.externalApps}</td>
+                    <td>{connectorAccount._count.scans}</td>
+                    <td>{formatDate(connectorAccount.createdAt)}</td>
+                    <td>
+                      <form action={runScanAction}>
+                        <input
+                          name="connectorAccountId"
+                          type="hidden"
+                          value={connectorAccount.id}
+                        />
+                        <button className="button-secondary compact" type="submit">
+                          Run Scan
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

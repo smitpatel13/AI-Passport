@@ -269,6 +269,10 @@ h1 {
   max-width: 1120px;
 }
 
+.dashboard-section.wide {
+  max-width: 100%;
+}
+
 .section-heading {
   align-items: center;
   display: flex;
@@ -281,25 +285,31 @@ h1 {
   line-height: 1.2;
 }
 
+.metric-grid,
 .status-grid {
   display: grid;
   gap: 12px;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 }
 
+.metric-grid div,
 .status-grid div,
 .scan-result-panel,
 .table-surface,
-.empty-state {
+.empty-state,
+.filter-bar,
+.loading-table {
   background: #ffffff;
   border: 1px solid #dce3e5;
   border-radius: 8px;
 }
 
+.metric-grid div,
 .status-grid div {
   padding: 16px;
 }
 
+.metric-grid dt,
 .status-grid dt,
 .scan-details dt {
   color: var(--muted);
@@ -309,6 +319,7 @@ h1 {
   text-transform: uppercase;
 }
 
+.metric-grid dd,
 .status-grid dd,
 .scan-details dd {
   color: var(--foreground);
@@ -316,6 +327,10 @@ h1 {
   font-weight: 800;
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+.metric-grid dd {
+  font-size: 1.7rem;
 }
 
 .scan-result-panel {
@@ -349,6 +364,84 @@ h1 {
   padding: 12px;
 }
 
+.filter-bar {
+  align-items: end;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  padding: 16px;
+}
+
+.filter-bar label {
+  color: var(--muted);
+  display: grid;
+  font-size: 0.74rem;
+  font-weight: 800;
+  gap: 6px;
+  text-transform: uppercase;
+}
+
+.filter-bar select {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--foreground);
+  font: inherit;
+  min-height: 38px;
+  min-width: 0;
+  padding: 0 10px;
+  text-transform: none;
+}
+
+.filter-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.badge {
+  align-items: center;
+  background: #eef2f3;
+  border: 1px solid #dce3e5;
+  border-radius: 999px;
+  color: #394347;
+  display: inline-flex;
+  font-size: 0.74rem;
+  font-weight: 800;
+  min-height: 24px;
+  padding: 0 9px;
+  white-space: nowrap;
+}
+
+.badge-info {
+  background: #e6f4f1;
+  border-color: #b9ded6;
+  color: #0f5f59;
+}
+
+.severity-low {
+  background: #edf7ed;
+  border-color: #c4e4c4;
+  color: #246b31;
+}
+
+.severity-medium {
+  background: #fff7df;
+  border-color: #f2d27a;
+  color: #725512;
+}
+
+.severity-high {
+  background: #fff0e5;
+  border-color: #efbd93;
+  color: #8a4215;
+}
+
+.severity-critical {
+  background: #fdebec;
+  border-color: #e8a6aa;
+  color: #9a2830;
+}
+
 .table-surface {
   overflow-x: auto;
 }
@@ -367,6 +460,13 @@ h1 {
   white-space: nowrap;
 }
 
+.table-surface td.wrap-cell {
+  line-height: 1.5;
+  max-width: 360px;
+  min-width: 260px;
+  white-space: normal;
+}
+
 .table-surface th {
   color: var(--muted);
   font-size: 0.74rem;
@@ -376,6 +476,24 @@ h1 {
 
 .table-surface tr:last-child td {
   border-bottom: 0;
+}
+
+.muted-line {
+  color: var(--muted);
+  display: block;
+  font-size: 0.82rem;
+  margin-top: 4px;
+}
+
+.table-action-link {
+  color: var(--accent-strong);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.table-action-link:hover,
+.table-action-link:focus-visible {
+  text-decoration: underline;
 }
 
 .empty-state {
@@ -392,6 +510,57 @@ h1 {
   color: var(--muted);
   line-height: 1.6;
   margin: 8px 0 0;
+}
+
+.empty-state .button-secondary {
+  margin-top: 14px;
+}
+
+.loading-block,
+.loading-card,
+.loading-panel,
+.loading-row {
+  animation: loading-pulse 1.3s ease-in-out infinite;
+  background: linear-gradient(90deg, #e5eaec 0%, #f5f8f8 52%, #e5eaec 100%);
+  background-size: 200% 100%;
+  border-radius: 8px;
+}
+
+.loading-block.heading {
+  height: 54px;
+  width: min(360px, 100%);
+}
+
+.loading-card {
+  height: 94px;
+}
+
+.loading-panel {
+  height: 190px;
+}
+
+.loading-panel.compact-panel {
+  height: 72px;
+}
+
+.loading-table {
+  display: grid;
+  gap: 1px;
+  padding: 12px;
+}
+
+.loading-row {
+  height: 48px;
+}
+
+@keyframes loading-pulse {
+  0% {
+    background-position: 100% 0;
+  }
+
+  100% {
+    background-position: -100% 0;
+  }
 }
 
 .placeholder-panel {
@@ -438,9 +607,14 @@ h1 {
     padding: 18px;
   }
 
+  .filter-actions,
   .section-heading,
   .scan-result-panel {
     grid-template-columns: 1fr;
+  }
+
+  .filter-actions {
+    display: grid;
   }
 
   .section-heading {
