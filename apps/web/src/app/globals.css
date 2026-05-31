@@ -398,6 +398,96 @@ h1 {
   gap: 8px;
 }
 
+.passport-form {
+  background: #ffffff;
+  border: 1px solid #dce3e5;
+  border-radius: 8px;
+  display: grid;
+  gap: 18px;
+  padding: 20px;
+}
+
+.passport-form label {
+  color: var(--muted);
+  display: grid;
+  font-size: 0.74rem;
+  font-weight: 800;
+  gap: 6px;
+  text-transform: uppercase;
+}
+
+.passport-form input,
+.passport-form select,
+.passport-form textarea {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--foreground);
+  font: inherit;
+  min-height: 38px;
+  min-width: 0;
+  padding: 9px 10px;
+  text-transform: none;
+}
+
+.passport-form textarea {
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.form-grid {
+  display: grid;
+  gap: 14px;
+}
+
+.form-grid.two-column {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.finding-picker {
+  border: 1px solid #dce3e5;
+  border-radius: 8px;
+  margin: 0;
+  padding: 16px;
+}
+
+.finding-picker legend {
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 0 6px;
+  text-transform: uppercase;
+}
+
+.finding-picker-list {
+  display: grid;
+  gap: 8px;
+  max-height: 280px;
+  overflow: auto;
+}
+
+.passport-form .checkbox-row {
+  align-items: start;
+  color: var(--foreground);
+  display: grid;
+  font-size: 0.92rem;
+  font-weight: 500;
+  gap: 10px;
+  grid-template-columns: auto 1fr;
+  text-transform: none;
+}
+
+.passport-form .checkbox-row input {
+  min-height: 0;
+  margin-top: 3px;
+  padding: 0;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-start;
+}
+
 .badge {
   align-items: center;
   background: #eef2f3;
@@ -489,6 +579,11 @@ h1 {
   color: var(--accent-strong);
   font-weight: 800;
   text-decoration: none;
+}
+
+.table-actions {
+  display: grid;
+  gap: 6px;
 }
 
 .table-action-link:hover,
@@ -608,6 +703,7 @@ h1 {
   }
 
   .filter-actions,
+  .form-grid.two-column,
   .section-heading,
   .scan-result-panel {
     grid-template-columns: 1fr;

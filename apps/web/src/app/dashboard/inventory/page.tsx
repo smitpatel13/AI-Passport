@@ -179,12 +179,29 @@ export default async function InventoryPage({ searchParams = {} }: InventoryPage
                       <span className="muted-line">{passportStatus}</span>
                     </td>
                     <td>
-                      <Link
-                        className="table-action-link"
-                        href={`/dashboard/findings?appId=${app.id}`}
-                      >
-                        Findings
-                      </Link>
+                      <div className="table-actions">
+                        {app.passport ? (
+                          <Link
+                            className="table-action-link"
+                            href={`/dashboard/passports/${app.passport.id}`}
+                          >
+                            Passport
+                          </Link>
+                        ) : (
+                          <Link
+                            className="table-action-link"
+                            href={`/dashboard/passports/new?externalAppId=${app.id}`}
+                          >
+                            Create passport
+                          </Link>
+                        )}
+                        <Link
+                          className="table-action-link"
+                          href={`/dashboard/findings?appId=${app.id}`}
+                        >
+                          Findings
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 );
