@@ -398,6 +398,21 @@ h1 {
   gap: 8px;
 }
 
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.report-actions form {
+  margin: 0;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 .passport-form {
   background: #ffffff;
   border: 1px solid #dce3e5;
@@ -486,6 +501,80 @@ h1 {
 .form-actions {
   display: flex;
   justify-content: flex-start;
+}
+
+.report-document {
+  background: #ffffff;
+  border: 1px solid #dce3e5;
+  border-radius: 8px;
+  display: grid;
+  gap: 24px;
+  padding: 28px;
+}
+
+.report-header {
+  border-bottom: 1px solid #dce3e5;
+  padding-bottom: 18px;
+}
+
+.report-header h1 {
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+.report-header p {
+  color: var(--muted);
+  margin: 8px 0 0;
+}
+
+.report-disclaimer {
+  color: #6f4b0d;
+  font-weight: 800;
+}
+
+.report-body {
+  display: grid;
+  gap: 24px;
+}
+
+.report-section {
+  display: grid;
+  gap: 12px;
+}
+
+.report-section h2,
+.technical-app h3,
+.technical-app h4 {
+  margin: 0;
+}
+
+.report-section ol,
+.report-section ul,
+.technical-app ul {
+  line-height: 1.6;
+  margin: 0;
+  padding-left: 22px;
+}
+
+.technical-app {
+  border: 1px solid #dce3e5;
+  border-radius: 8px;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+pre {
+  background: #f6f8f8;
+  border: 1px solid #dce3e5;
+  border-radius: 8px;
+  color: #263033;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  margin: 8px 0 0;
+  overflow-x: auto;
+  padding: 12px;
+  white-space: pre-wrap;
 }
 
 .badge {
@@ -703,6 +792,7 @@ h1 {
   }
 
   .filter-actions,
+  .report-actions,
   .form-grid.two-column,
   .section-heading,
   .scan-result-panel {
@@ -713,8 +803,49 @@ h1 {
     display: grid;
   }
 
+  .report-actions {
+    display: grid;
+  }
+
   .section-heading {
     align-items: stretch;
     display: grid;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff;
+  }
+
+  .dashboard-sidebar,
+  .dashboard-header,
+  .organization-controls,
+  .print-hidden {
+    display: none;
+  }
+
+  .dashboard-shell,
+  .dashboard-main {
+    display: block;
+  }
+
+  .dashboard-content {
+    padding: 0;
+  }
+
+  .report-document {
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+  }
+
+  .table-surface {
+    overflow: visible;
+  }
+
+  .report-section,
+  .technical-app {
+    break-inside: avoid;
   }
 }

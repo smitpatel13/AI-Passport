@@ -34,6 +34,7 @@ export {
   ConnectorProvider,
   OrganizationRole,
   Prisma,
+  ReportStatus,
   RiskFindingStatus,
   RiskSeverity,
   ScanStatus,
