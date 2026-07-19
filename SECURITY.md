@@ -16,5 +16,4 @@ The Docker Compose services use development credentials only. Do not reuse them 
 
 ## Connector Boundary
 
-Connectors are intentionally not implemented in Phase 1. When added, each connector should document required scopes, token storage behavior, and data retention expectations.
-
+Connectors must document required scopes, token storage behavior, and data retention expectations. Google Workspace OAuth tokens are encrypted at rest with `CONNECTOR_TOKEN_ENCRYPTION_KEY`; do not log access tokens, refresh tokens, OAuth authorization codes, or raw metadata fields that contain token-like values.

@@ -96,6 +96,8 @@ export type ConnectorEventSeverity = "CRITICAL" | "HIGH" | "INFO" | "LOW" | "MED
 
 export type ConnectorEventType =
   | "APP_DISCOVERED"
+  | "AUTHORIZATION_GRANTED"
+  | "AUTHORIZATION_REVOKED"
   | "GRANT_DISCOVERED"
   | "PERMISSION_DISCOVERED"
   | "SCAN_COMPLETED";

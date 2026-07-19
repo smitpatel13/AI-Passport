@@ -1,4 +1,10 @@
-import { MockConnector, type NormalizedExternalApp } from "@ai-passport/connectors";
+import { loadEnv } from "@ai-passport/config";
+import {
+  GoogleWorkspaceConnector,
+  MockConnector,
+  type ConnectorInventoryResult,
+  type NormalizedExternalApp,
+} from "@ai-passport/connectors";
 import {
   assessAppRisk,
   type RiskFinding as CoreRiskFinding,
@@ -6,12 +12,17 @@ import {
   type ScanJobData,
 } from "@ai-passport/core";
 import {
+  ConnectorAccountStatus,
   ConnectorProvider,
   createAuditEvent,
+  decodeConnectorTokenKey,
+  decryptConnectorToken,
+  encryptConnectorToken,
   Prisma,
   prisma,
   RiskSeverity,
   ScanStatus,
+  type ConnectorTokenEnvelope,
   type DbClient,
 } from "@ai-passport/db";
 import type { Job } from "bullmq";
@@ -29,6 +40,158 @@ function json(value: unknown): Prisma.InputJsonValue {
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Unknown scan failure.";
+}
+
+type ConnectorAccountRecord = Prisma.ConnectorAccountGetPayload<Record<string, never>>;
+
+interface StoredGoogleTokenMetadata {
+  oauth?: {
+    grantedScopes?: string[];
+    tokenType?: string | null;
+  };
+  tokenSet?: {
+    accessToken?: Omit<ConnectorTokenEnvelope, "ciphertext">;
+    refreshToken?: Omit<ConnectorTokenEnvelope, "ciphertext">;
+  };
+}
+
+interface GoogleRefreshResponse {
+  access_token?: string;
+  error?: string;
+  error_description?: string;
+  expires_in?: number;
+  scope?: string;
+  token_type?: string;
+}
+
+function googleTokenMetadata(value: Prisma.JsonValue): StoredGoogleTokenMetadata {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as StoredGoogleTokenMetadata)
+    : {};
+}
+
+function googleTokenEnvelope(
+  connectorAccount: ConnectorAccountRecord,
+  tokenType: "accessToken" | "refreshToken",
+): ConnectorTokenEnvelope {
+  const metadata = googleTokenMetadata(connectorAccount.encryptedTokenMetadata);
+  const tokenMetadata = metadata.tokenSet?.[tokenType];
+  const ciphertext =
+    tokenType === "accessToken"
+      ? connectorAccount.encryptedAccessToken
+      : connectorAccount.encryptedRefreshToken;
+
+  if (!tokenMetadata || !ciphertext) {
+    throw new Error("Google Workspace connector requires reauthorization.");
+  }
+
+  return {
+    ...tokenMetadata,
+    ciphertext,
+  };
+}
+
+function decryptGoogleToken(
+  connectorAccount: ConnectorAccountRecord,
+  tokenType: "accessToken" | "refreshToken",
+): string {
+  return decryptConnectorToken(googleTokenEnvelope(connectorAccount, tokenType), {
+    aad: `google:${connectorAccount.organizationId}:${
+      tokenType === "accessToken" ? "access" : "refresh"
+    }`,
+    key: decodeConnectorTokenKey(process.env.CONNECTOR_TOKEN_ENCRYPTION_KEY),
+  });
+}
+
+function googleAccessTokenIsFresh(connectorAccount: ConnectorAccountRecord): boolean {
+  if (!connectorAccount.encryptedAccessToken) {
+    return false;
+  }
+
+  if (!connectorAccount.tokenExpiresAt) {
+    return true;
+  }
+
+  return connectorAccount.tokenExpiresAt.getTime() > Date.now() + 60_000;
+}
+
+async function refreshGoogleAccessToken(connectorAccount: ConnectorAccountRecord): Promise<string> {
+  const env = loadEnv();
+  const clientId = env.GOOGLE_WORKSPACE_OAUTH_CLIENT_ID;
+  const clientSecret = env.GOOGLE_WORKSPACE_OAUTH_CLIENT_SECRET;
+
+  if (!clientId || !clientSecret) {
+    throw new Error("Google Workspace OAuth client id and secret are required for token refresh.");
+  }
+
+  const refreshToken = decryptGoogleToken(connectorAccount, "refreshToken");
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    body: new URLSearchParams({
+      client_id: clientId,
+      client_secret: clientSecret,
+      grant_type: "refresh_token",
+      refresh_token: refreshToken,
+    }),
+    headers: {
+      "content-type": "application/x-www-form-urlencoded",
+    },
+    method: "POST",
+  });
+  const parsed = (await response.json()) as GoogleRefreshResponse;
+
+  if (!response.ok || !parsed.access_token) {
+    const providerError = parsed.error ?? `http_${response.status}`;
+
+    throw new Error(`Google Workspace token refresh failed: ${providerError}.`);
+  }
+
+  const key = decodeConnectorTokenKey(process.env.CONNECTOR_TOKEN_ENCRYPTION_KEY);
+  const encryptedAccessToken = encryptConnectorToken(parsed.access_token, {
+    aad: `google:${connectorAccount.organizationId}:access`,
+    key,
+    keyId: connectorAccount.tokenKeyId ?? "connector-token-key",
+  });
+  const existingMetadata = googleTokenMetadata(connectorAccount.encryptedTokenMetadata);
+  const encryptedTokenMetadata: StoredGoogleTokenMetadata = {
+    ...existingMetadata,
+    oauth: {
+      grantedScopes:
+        parsed.scope?.split(/\s+/).filter(Boolean) ?? existingMetadata.oauth?.grantedScopes ?? [],
+      tokenType: parsed.token_type ?? existingMetadata.oauth?.tokenType ?? null,
+    },
+    tokenSet: {
+      ...existingMetadata.tokenSet,
+      accessToken: {
+        algorithm: encryptedAccessToken.algorithm,
+        authTag: encryptedAccessToken.authTag,
+        iv: encryptedAccessToken.iv,
+        keyId: encryptedAccessToken.keyId,
+      },
+    },
+  };
+
+  await prisma.connectorAccount.update({
+    data: {
+      encryptedAccessToken: encryptedAccessToken.ciphertext,
+      encryptedTokenMetadata: encryptedTokenMetadata as Prisma.InputJsonValue,
+      status: ConnectorAccountStatus.CONNECTED,
+      tokenExpiresAt: parsed.expires_in
+        ? new Date(Date.now() + parsed.expires_in * 1000)
+        : connectorAccount.tokenExpiresAt,
+      tokenKeyId: encryptedAccessToken.keyId,
+    },
+    where: { id: connectorAccount.id },
+  });
+
+  return parsed.access_token;
+}
+
+async function googleAccessToken(connectorAccount: ConnectorAccountRecord): Promise<string> {
+  if (googleAccessTokenIsFresh(connectorAccount)) {
+    return decryptGoogleToken(connectorAccount, "accessToken");
+  }
+
+  return refreshGoogleAccessToken(connectorAccount);
 }
 
 async function prepareScan(data: ScanJobData) {
@@ -231,6 +394,91 @@ async function saveAppInventory(
   };
 }
 
+async function fetchGoogleWorkspaceInventory(
+  connectorAccount: ConnectorAccountRecord,
+): Promise<ConnectorInventoryResult> {
+  let accessToken: string;
+
+  try {
+    accessToken = await googleAccessToken(connectorAccount);
+  } catch (error) {
+    await prisma.connectorAccount.update({
+      data: {
+        status: ConnectorAccountStatus.REAUTH_REQUIRED,
+      },
+      where: { id: connectorAccount.id },
+    });
+
+    throw error;
+  }
+
+  let connector = new GoogleWorkspaceConnector({ accessToken });
+  let result = await connector.fetchInventory({
+    connectorAccountId: connectorAccount.id,
+    organizationId: connectorAccount.organizationId,
+  });
+
+  if (!result.ok && result.error.code === "GOOGLE_AUTH_EXPIRED") {
+    accessToken = await refreshGoogleAccessToken(connectorAccount);
+    connector = new GoogleWorkspaceConnector({ accessToken });
+    result = await connector.fetchInventory({
+      connectorAccountId: connectorAccount.id,
+      organizationId: connectorAccount.organizationId,
+    });
+  }
+
+  if (result.ok && connectorAccount.status !== ConnectorAccountStatus.CONNECTED) {
+    await prisma.connectorAccount.update({
+      data: {
+        status: ConnectorAccountStatus.CONNECTED,
+      },
+      where: { id: connectorAccount.id },
+    });
+  }
+
+  return result;
+}
+
+async function fetchConnectorInventory(
+  connectorAccount: ConnectorAccountRecord,
+): Promise<ConnectorInventoryResult> {
+  if (connectorAccount.provider === ConnectorProvider.MOCK) {
+    return new MockConnector().fetchInventory({
+      connectorAccountId: connectorAccount.id,
+      organizationId: connectorAccount.organizationId,
+    });
+  }
+
+  if (connectorAccount.provider === ConnectorProvider.GOOGLE_WORKSPACE) {
+    return fetchGoogleWorkspaceInventory(connectorAccount);
+  }
+
+  throw new Error(`Unsupported connector provider: ${connectorAccount.provider}.`);
+}
+
+async function updateConnectorStatusForFailure(
+  connectorAccount: ConnectorAccountRecord,
+  result: ConnectorInventoryResult,
+) {
+  if (result.ok) {
+    return;
+  }
+
+  const status =
+    result.error.code === "GOOGLE_AUTH_EXPIRED"
+      ? ConnectorAccountStatus.REAUTH_REQUIRED
+      : ConnectorAccountStatus.ERROR;
+
+  await prisma.connectorAccount.update({
+    data: {
+      status,
+    },
+    where: {
+      id: connectorAccount.id,
+    },
+  });
+}
+
 export async function processScanJob(job: Job<ScanJobData>) {
   const connectorAccount = await prisma.connectorAccount.findFirst({
     where: {
@@ -243,20 +491,13 @@ export async function processScanJob(job: Job<ScanJobData>) {
     throw new Error("Connector account was not found for this organization.");
   }
 
-  if (connectorAccount.provider !== ConnectorProvider.MOCK) {
-    throw new Error(`Unsupported connector provider: ${connectorAccount.provider}.`);
-  }
-
   const scan = await prepareScan(job.data);
 
   try {
-    const connector = new MockConnector();
-    const result = await connector.fetchInventory({
-      connectorAccountId: connectorAccount.id,
-      organizationId: connectorAccount.organizationId,
-    });
+    const result = await fetchConnectorInventory(connectorAccount);
 
     if (!result.ok) {
+      await updateConnectorStatusForFailure(connectorAccount, result);
       throw new Error(result.error.message);
     }
 

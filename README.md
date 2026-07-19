@@ -24,9 +24,11 @@ pnpm dev
 - `packages/config` - shared environment validation
 - `packages/core` - shared domain utilities
 - `packages/db` - database package scaffold and DB script entrypoints
-- `packages/connectors` - connector package scaffold; connectors are not implemented in Phase 1
+- `packages/connectors` - mock and Google Workspace connector implementations
 - `docs` - project documentation
 - `scripts` - local automation scripts
+
+Google Workspace connector setup is documented in `docs/google-workspace-connector.md`.
 
 ## Scripts
 
@@ -50,4 +52,3 @@ docker compose down
 ```
 
 PostgreSQL runs on `localhost:5432`; Redis runs on `localhost:6379`.
-

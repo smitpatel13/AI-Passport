@@ -1,5 +1,10 @@
 export { createPrismaClient, disconnectPrisma, prisma } from "./prisma.js";
 export {
+  decodeConnectorTokenKey,
+  decryptConnectorToken,
+  encryptConnectorToken,
+} from "./token-crypto.js";
+export {
   buildRiskFindingWhere,
   assertOrganizationId,
   createOrganizationWithOwner,
@@ -18,6 +23,7 @@ export {
   upsertAgentPassport,
 } from "./utilities.js";
 
+export type { ConnectorTokenEnvelope, ConnectorTokenCryptoOptions } from "./token-crypto.js";
 export type {
   AuditEventInput,
   DbClient,

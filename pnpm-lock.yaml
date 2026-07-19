@@ -41,6 +41,9 @@ importers:
       '@ai-passport/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@ai-passport/connectors':
+        specifier: workspace:*
+        version: link:../../packages/connectors
       '@ai-passport/core':
         specifier: workspace:*
         version: link:../../packages/core

@@ -4,13 +4,36 @@ import { requireActiveOrganizationId } from "../../../lib/organizations";
 
 export const dynamic = "force-dynamic";
 
+interface ConnectorsPageProps {
+  searchParams?: {
+    google?: string;
+  };
+}
+
 function formatDate(value: Date | null): string {
   return value
     ? new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(value)
     : "Not yet";
 }
 
-export default async function ConnectorsPage() {
+function googleStatusMessage(status: string | undefined): string | null {
+  switch (status) {
+    case "connected":
+      return "Google Workspace connector connected.";
+    case "error":
+      return "Google OAuth authorization was cancelled or denied.";
+    case "refresh-token-missing":
+      return "Google did not return offline access. Reconnect and approve offline access.";
+    case "state-error":
+      return "Google OAuth state could not be verified. Try connecting again.";
+    case "token-error":
+      return "Google OAuth did not return an access token. Try connecting again.";
+    default:
+      return null;
+  }
+}
+
+export default async function ConnectorsPage({ searchParams }: ConnectorsPageProps) {
   const organizationId = await requireActiveOrganizationId();
   const connectorAccounts = await prisma.connectorAccount.findMany({
     include: {
@@ -35,6 +58,10 @@ export default async function ConnectorsPage() {
   const mockConnector = connectorAccounts.find(
     (connectorAccount) => connectorAccount.provider === ConnectorProvider.MOCK,
   );
+  const googleConnector = connectorAccounts.find(
+    (connectorAccount) => connectorAccount.provider === ConnectorProvider.GOOGLE_WORKSPACE,
+  );
+  const googleMessage = googleStatusMessage(searchParams?.google);
 
   return (
     <section className="dashboard-section" aria-labelledby="connectors-title">
@@ -48,7 +75,12 @@ export default async function ConnectorsPage() {
             Connect Mock Connector
           </button>
         </form>
+        <a className="button-secondary" href="/api/connectors/google/start">
+          Connect Google Workspace
+        </a>
       </div>
+
+      {googleMessage ? <p className="helper-text">{googleMessage}</p> : null}
 
       <dl className="status-grid">
         <div>
@@ -126,6 +158,9 @@ export default async function ConnectorsPage() {
       )}
 
       {mockConnector ? <p className="helper-text">Mock connector ready for local scans.</p> : null}
+      {googleConnector ? (
+        <p className="helper-text">Google Workspace connector ready for read-only scans.</p>
+      ) : null}
     </section>
   );
 }

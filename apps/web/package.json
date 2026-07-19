@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@ai-passport/config": "workspace:*",
+    "@ai-passport/connectors": "workspace:*",
     "@ai-passport/core": "workspace:*",
     "@ai-passport/db": "workspace:*",
     "@clerk/nextjs": "^6.31.10",

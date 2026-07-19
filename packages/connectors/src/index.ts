@@ -1,3 +1,8 @@
+export {
+  GoogleWorkspaceConnector,
+  googleWorkspaceReportsScope,
+  sanitizeRawMetadata,
+} from "./google-workspace.js";
 export { MockConnector } from "./mock.js";
 export type {
   Connector,
